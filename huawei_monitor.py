@@ -56,41 +56,40 @@ def main():
         return
 
     for device in devices:
-        device_id_info = device.get("device_id")
-        if device_id_info and isinstance(device_id_info, dict):
-            if device_id_info.get("type", "").lower() == "inverter":
-                device_dn = device_id_info.get("deviceDn")
-                if not device_dn:
-                    write_log(f"⚠️ Inversor sin deviceDn: {device}")
-                    continue
+        # 🔒 Corrección sugerida: verificar existencia de claves antes de acceder
+        if "device_id" in device and "type" in device["device_id"] and device["device_id"]["type"].lower() == "inverter":
+            device_dn = device["device_id"].get("deviceDn")
+            if not device_dn:
+                write_log(f"⚠️ Inversor sin deviceDn: {device}")
+                continue
 
-                try:
-                    data = client.get_real_time_data(device_dn)
-                    signals = data.get("data", [])
-                    grid_current = None
+            try:
+                data = client.get_real_time_data(device_dn)
+                signals = data.get("data", [])
+                grid_current = None
 
-                    for group in signals:
-                        if "signals" in group:
-                            for s in group["signals"]:
-                                if s.get("name", "").lower() == "grid current":
-                                    try:
-                                        grid_current = float(s.get("realValue", 0))
-                                    except (ValueError, TypeError):
-                                        grid_current = 0.0
+                for group in signals:
+                    if "signals" in group:
+                        for s in group["signals"]:
+                            if s.get("name", "").lower() == "grid current":
+                                try:
+                                    grid_current = float(s.get("realValue", 0))
+                                except (ValueError, TypeError):
+                                    grid_current = 0.0
 
-                    if grid_current is None:
-                        msg = f"⚠️ No se encontró 'Grid current' en {device_dn}"
-                        send_telegram_message(msg)
-                    elif grid_current <= 0:
-                        msg = f"⚠️ Posible pérdida de red ({device_dn}) — corriente = {grid_current} A"
-                        send_telegram_message(msg)
-                    else:
-                        write_log(f"✅ {device_dn}: corriente normal ({grid_current} A).")
-
-                except Exception as e:
-                    msg = f"⚠️ Error leyendo {device_dn}: {e}"
-                    write_log(msg)
+                if grid_current is None:
+                    msg = f"⚠️ No se encontró 'Grid current' en {device_dn}"
                     send_telegram_message(msg)
+                elif grid_current <= 0:
+                    msg = f"⚠️ Posible pérdida de red ({device_dn}) — corriente = {grid_current} A"
+                    send_telegram_message(msg)
+                else:
+                    write_log(f"✅ {device_dn}: corriente normal ({grid_current} A).")
+
+            except Exception as e:
+                msg = f"⚠️ Error leyendo {device_dn}: {e}"
+                write_log(msg)
+                send_telegram_message(msg)
 
     write_log("🏁 Finalizada comprobación Huawei.")
 
