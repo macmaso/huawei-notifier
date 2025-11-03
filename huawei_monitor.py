@@ -91,6 +91,9 @@ def main():
                 write_log(msg)
                 send_telegram_message(msg)
 
+# --- PRUEBA TEMPORAL: confirmar que Telegram funciona ---
+    send_telegram_message("✅ Prueba: el script se ejecutó y Telegram está operativo.")
+
     write_log("🏁 Finalizada comprobación Huawei.")
 
 
