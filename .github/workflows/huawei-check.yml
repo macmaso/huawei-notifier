@@ -1,0 +1,30 @@
+name: Huawei Solar Daily Check
+
+on:
+  schedule:
+    - cron: '0 10 * * *'  # 10:00 UTC = ~12:00 mediodía en España (verano)
+  workflow_dispatch:      # Para ejecutar manualmente desde GitHub
+
+jobs:
+  run-huawei-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          pip install fusion-solar-py requests
+
+      - name: Run Huawei Monitor
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          HUAWEI_SUBDOMAIN: ${{ secrets.HUAWEI_SUBDOMAIN }}
+          HUAWEI_USER: ${{ secrets.HUAWEI_USER }}
+          HUAWEI_PASS: ${{ secrets.HUAWEI_PASS }}
+        run: python huawei_monitor.py
