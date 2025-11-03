@@ -3,7 +3,7 @@ import requests
 from datetime import datetime
 from fusion_solar_py.client import FusionSolarClient
 
-# ========= CONFIGURACIÓN (desde variables de entorno) =========
+# ========= CONFIGURACIÓN =========
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
 HUAWEI_SUBDOMAIN = os.getenv("HUAWEI_SUBDOMAIN")
@@ -12,12 +12,18 @@ LOG_FILE = "huawei_log.txt"
 
 
 def write_log(msg: str):
+    """Guarda eventos en un log"""
     with open(LOG_FILE, "a") as f:
         f.write(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")
 
 
 def send_telegram_message(msg: str):
-    # 🔴 ¡Corregido! Sin espacios en la URL
+    """Envía un mensaje por Telegram"""
+    if not BOT_TOKEN or not CHAT_ID:
+        write_log("❌ BOT_TOKEN o CHAT_ID no definidos.")
+        return
+
+    # 🔴 Corregido: sin espacios en la URL
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     data = {"chat_id": CHAT_ID, "text": msg}
     try:
@@ -32,57 +38,4 @@ def main():
     write_log("🚀 Iniciando comprobación Huawei...")
 
     try:
-        client = FusionSolarClient(
-            os.getenv("HUAWEI_USER"),
-            os.getenv("HUAWEI_PASS"),
-            huawei_subdomain=HUAWEI_SUBDOMAIN
-        )
-        devices = client.get_device_ids()
-    except Exception as e:
-        msg = f"❌ Error conectando con FusionSolar: {e}"
-        write_log(msg)
-        send_telegram_message(msg)
-        return
-
-    if not devices:
-        msg = "⚠️ No se encontraron dispositivos."
-        write_log(msg)
-        send_telegram_message(msg)
-        return
-
-    for device in devices:
-        if device["device_id"]["type"].lower() == "inverter":
-            device_dn = device["device_id"]["deviceDn"]
-            try:
-                data = client.get_real_time_data(device_dn)
-                signals = data.get("data", [])
-                grid_current = None
-
-                for group in signals:
-                    if "signals" in group:
-                        for s in group["signals"]:
-                            if s["name"].lower() == "grid current":
-                                try:
-                                    grid_current = float(s["realValue"])
-                                except:
-                                    grid_current = 0.0
-
-                if grid_current is None:
-                    msg = f"⚠️ No se encontró 'Grid current' en {device_dn}"
-                    send_telegram_message(msg)
-                elif grid_current <= 0:
-                    msg = f"⚠️ Posible pérdida de red ({device_dn}) — corriente = {grid_current} A"
-                    send_telegram_message(msg)
-                else:
-                    write_log(f"✅ {device_dn}: corriente normal ({grid_current} A).")
-
-            except Exception as e:
-                msg = f"⚠️ Error leyendo {device_dn}: {e}"
-                write_log(msg)
-                send_telegram_message(msg)
-
-    write_log("🏁 Finalizada comprobación Huawei.")
-
-
-if __name__ == "__main__":
-    main()
+        client =
