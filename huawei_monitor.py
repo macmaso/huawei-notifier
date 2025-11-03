@@ -55,12 +55,13 @@ def main():
         send_telegram_message(msg)
         return
 
+    alertas = []
+
     for device in devices:
-        # 🔒 Corrección sugerida: verificar existencia de claves antes de acceder
         if "device_id" in device and "type" in device["device_id"] and device["device_id"]["type"].lower() == "inverter":
             device_dn = device["device_id"].get("deviceDn")
             if not device_dn:
-                write_log(f"⚠️ Inversor sin deviceDn: {device}")
+                alertas.append(f"⚠️ Inversor sin deviceDn: {device}")
                 continue
 
             try:
@@ -78,24 +79,24 @@ def main():
                                     grid_current = 0.0
 
                 if grid_current is None:
-                    msg = f"⚠️ No se encontró 'Grid current' en {device_dn}"
-                    send_telegram_message(msg)
+                    alertas.append(f"⚠️ No se encontró 'Grid current' en {device_dn}")
                 elif grid_current <= 0:
-                    msg = f"⚠️ Posible pérdida de red ({device_dn}) — corriente = {grid_current} A"
-                    send_telegram_message(msg)
+                    alertas.append(f"⚠️ Posible pérdida de red ({device_dn}) — corriente = {grid_current} A")
                 else:
                     write_log(f"✅ {device_dn}: corriente normal ({grid_current} A).")
 
             except Exception as e:
-                msg = f"⚠️ Error leyendo {device_dn}: {e}"
-                write_log(msg)
-                send_telegram_message(msg)
+                alertas.append(f"⚠️ Error leyendo {device_dn}: {e}")
 
-# --- PRUEBA TEMPORAL: confirmar que Telegram funciona ---
-    send_telegram_message("✅ Prueba: el script se ejecutó y Telegram está operativo.")
+    # Enviar resumen diario
+    if alertas:
+        mensaje = "🚨 Alertas del sistema solar Huawei:\n" + "\n".join(alertas)
+        send_telegram_message(mensaje)
+    else:
+        send_telegram_message("✅ Inversores Huawei funcionando correctamente.")
 
     write_log("🏁 Finalizada comprobación Huawei.")
 
 
 if __name__ == "__main__":
-    main()
+    main
